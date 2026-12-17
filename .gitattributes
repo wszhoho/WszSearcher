@@ -1,0 +1,10 @@
+# 跨平台（Windows/Linux）统一行尾：仓库内与工作区一律 LF
+* text=auto eol=lf
+
+# 二进制不做行尾转换
+*.ico binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
