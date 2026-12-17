@@ -173,9 +173,10 @@ public partial class MainWindow : Window
                 new System.Windows.Size(sb.ActualWidth, sb.ActualHeight));
         }
 
-        // 顶部拖动条：窗口顶部到搜索框顶部之间，用于移动窗口。
-        // （高度为自适应窗口，顶部不做 resize，整条作为拖动区）
-        if (clientPoint.Y < searchBoxTopY)
+        // 顶部拖动条：窗口顶部到搜索框顶部下方 CaptionBand 处，用于移动窗口。
+        // 搜索框文字垂直居中，顶部一条空白带划为拖动区不影响点击聚焦（顶部不做 resize）。
+        const double CaptionBand = 14;
+        if (clientPoint.Y < searchBoxTopY + CaptionBand)
         {
             handled = true;
             return (IntPtr)HTCAPTION;

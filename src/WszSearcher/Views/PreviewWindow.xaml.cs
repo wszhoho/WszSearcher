@@ -10,9 +10,6 @@ namespace WszSearcher.Views;
 public partial class PreviewWindow : Window
 {
     private Window? _ownerWindow;
-    private bool _isSnapped = true;
-    private bool _suppress;
-    private const int SnapGap = 0;
     private int _matchIndex = -1;
     private int _matchCount;
 
@@ -21,7 +18,6 @@ public partial class PreviewWindow : Window
         InitializeComponent();
         DataContext = viewModel;
         Visibility = Visibility.Collapsed;
-        LocationChanged += OnLocationChanged;
 
         viewModel.PropertyChanged += (_, e) =>
         {
@@ -39,7 +35,7 @@ public partial class PreviewWindow : Window
 
         Loaded += (_, _) =>
         {
-            if (_isSnapped && _ownerWindow is not null)
+            if (_ownerWindow is not null)
                 MoveToOwner();
         };
     }
@@ -48,62 +44,34 @@ public partial class PreviewWindow : Window
     {
         _ownerWindow = owner;
         Owner = owner;
-        if (_ownerWindow is null) return;
-
-        _ownerWindow.LocationChanged += (_, _) => OnOwnerMoved();
-        _ownerWindow.SizeChanged += (_, _) => OnOwnerMoved();
+        // 吸附：主窗体移动/缩放时实时跟随（预览窗体自身不可拖动，无需解除吸附逻辑）
+        owner.LocationChanged += OnOwnerMoved;
+        owner.SizeChanged += OnOwnerMoved;
     }
 
+    private void OnOwnerMoved(object? sender, EventArgs e)
+    {
+        if (Visibility == Visibility.Visible)
+            MoveToOwner();
+    }
+
+    /// <summary>显示预览窗口：一次性定位到主窗体右侧（顶部对齐、等高），暂不跟随移动</summary>
     public void SnapToOwner()
     {
-        if (_ownerWindow is null) return;
-        _isSnapped = true;
         MoveToOwner();
         if (Visibility != Visibility.Visible) Show();
     }
 
-    private void OnOwnerMoved()
-    {
-        if (_isSnapped && Visibility == Visibility.Visible)
-            FollowOwner();
-    }
-
-    private void FollowOwner()
-    {
-        if (_ownerWindow is null) return;
-        _suppress = true;
-        Left = Math.Round(_ownerWindow.Left + _ownerWindow.ActualWidth + SnapGap);
-        Top = Math.Round(_ownerWindow.Top);
-        _suppress = false;
-    }
-
+    /// <summary>一次性定位：卡片紧贴主窗体右侧、顶部对齐、高度一致</summary>
     private void MoveToOwner()
     {
         if (_ownerWindow is null) return;
-        _suppress = true;
-        Left = Math.Round(_ownerWindow.Left + _ownerWindow.ActualWidth + SnapGap);
+        // 两窗体各有 10px 透明投影边（外层 Border Margin=10），窗口矩形紧贴时
+        // 可见卡片之间会空出 20px，故左移 18px 让两张卡片之间留 2px 视觉间隙
+        const double cardInset = 18.0;
+        Left = Math.Round(_ownerWindow.Left + _ownerWindow.ActualWidth - cardInset);
         Top = Math.Round(_ownerWindow.Top);
         Height = Math.Round(_ownerWindow.ActualHeight);
-        _suppress = false;
-    }
-
-    private void OnLocationChanged(object? sender, EventArgs e)
-    {
-        if (_suppress || _ownerWindow is null) return;
-
-        var expectL = Math.Round(_ownerWindow.Left + _ownerWindow.ActualWidth + SnapGap);
-        var expectT = Math.Round(_ownerWindow.Top);
-        var dx = Math.Abs(Left - expectL);
-        var dy = Math.Abs(Top - expectT);
-        var dist = Math.Sqrt(dx * dx + dy * dy);
-
-        if (_isSnapped && dist > 20)
-            _isSnapped = false;
-        else if (!_isSnapped && dist <= 38)
-        {
-            _isSnapped = true;
-            MoveToOwner();
-        }
     }
 
     private void ApplyHighlight()

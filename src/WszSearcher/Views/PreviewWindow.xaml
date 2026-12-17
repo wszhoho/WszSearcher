@@ -1,79 +1,112 @@
-﻿<Window x:Class="WszSearcher.Views.PreviewWindow"
+<Window x:Class="WszSearcher.Views.PreviewWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="{DynamicResource Lang.Preview.Title}"
-        Width="360" Height="480"
-        MinWidth="280" MinHeight="200"
-        WindowStyle="ToolWindow"
-        ResizeMode="CanResize"
+        Width="560" Height="480"
+        MinWidth="360" MinHeight="160"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
         ShowInTaskbar="False"
-        Background="#2D2D2D">
+        WindowStartupLocation="Manual">
 
     <Window.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="../Styles/Theme.xaml" />
             </ResourceDictionary.MergedDictionaries>
+
+            <!-- 标题栏图标按钮（与主窗体扁平风格一致） -->
+            <Style x:Key="IconButton" TargetType="Button">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Bd"
+                                    Background="{TemplateBinding Background}"
+                                    CornerRadius="4"
+                                    Padding="{TemplateBinding Padding}">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ListHoverBrush}" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
         </ResourceDictionary>
     </Window.Resources>
 
-    <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+    <!-- 主容器：与主窗体同款圆角阴影卡片（透明边距 10px 与主窗体一致，保证吸附时视觉对齐） -->
+    <Border Margin="10"
+            Background="{DynamicResource SurfaceBrush}"
+            BorderBrush="{DynamicResource BorderBrush}"
+            BorderThickness="1"
+            CornerRadius="10">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="14" ShadowDepth="0" Direction="270" Opacity="0.18" Color="Black" />
+        </Border.Effect>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
 
-        <!-- 标题栏 -->
-        <Border Grid.Row="0" Padding="12,8"
-                Background="{DynamicResource BgBrush}"
-                BorderBrush="{DynamicResource BorderBrush}"
-                BorderThickness="0,0,0,1">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0">
-                    <TextBlock Text="{Binding PreviewContent.Title}"
-                               FontSize="13" FontWeight="SemiBold"
-                               Foreground="{DynamicResource TextPrimaryBrush}"
-                               TextTrimming="CharacterEllipsis" />
-                    <TextBlock Text="{Binding PreviewContent.FilePath}"
-                               FontSize="10"
-                               Foreground="{DynamicResource TextSecondaryBrush}"
-                               TextTrimming="CharacterEllipsis"
-                               Margin="0,2,0,0" />
-                </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal">
-                    <Button Width="28" Height="24" Click="OnCopyContent"
-                            Background="Transparent" BorderThickness="0"
-                            FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"
-                            Cursor="Hand" Content="📋" ToolTip="{DynamicResource Lang.Preview.Copy}" />
-                    <Button Width="28" Height="24" Click="OnPrevMatch"
-                            Background="Transparent" BorderThickness="0"
-                            FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"
-                            Cursor="Hand" Content="▲" ToolTip="{DynamicResource Lang.Preview.Prev}" />
-                    <TextBlock x:Name="MatchLabel" Text="" FontSize="10"
-                               Foreground="{DynamicResource TextSecondaryBrush}"
-                               VerticalAlignment="Center" Margin="4,0" />
-                    <Button Width="28" Height="24" Click="OnNextMatch"
-                            Background="Transparent" BorderThickness="0"
-                            FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"
-                            Cursor="Hand" Content="▼" ToolTip="{DynamicResource Lang.Preview.Next}" />
-                    <Button Width="24" Height="24" Margin="8,0,0,0"
-                            Background="Transparent" BorderThickness="0"
-                            FontSize="14"
-                            Foreground="{DynamicResource TextSecondaryBrush}"
-                            Cursor="Hand"
-                            Command="{Binding HidePreviewCommand}"
-                            Content="✕" />
-                </StackPanel>
-            </Grid>
-        </Border>
+            <!-- 标题栏（按住可拖离） -->
+            <Border x:Name="TitleBar" Grid.Row="0"
+                    Padding="14,10,8,10"
+                    Background="{DynamicResource SurfaceBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="0,0,0,1"
+                    CornerRadius="10,10,0,0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,8,0">
+                        <TextBlock Text="{Binding PreviewContent.Title}"
+                                   FontSize="13" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding PreviewContent.FilePath}"
+                                   FontSize="10"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   TextTrimming="CharacterEllipsis"
+                                   Margin="0,2,0,0" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Width="28" Height="26" Click="OnCopyContent"
+                                Style="{StaticResource IconButton}"
+                                FontSize="13" Content="&#x1F4CB;" ToolTip="{DynamicResource Lang.Preview.Copy}" />
+                        <Button Width="26" Height="26" Margin="4,0,0,0" Click="OnPrevMatch"
+                                Style="{StaticResource IconButton}"
+                                FontSize="11" Content="&#x25B2;" ToolTip="{DynamicResource Lang.Preview.Prev}" />
+                        <TextBlock x:Name="MatchLabel" Text="" FontSize="10"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   VerticalAlignment="Center" Margin="4,0" />
+                        <Button Width="26" Height="26" Click="OnNextMatch"
+                                Style="{StaticResource IconButton}"
+                                FontSize="11" Content="&#x25BC;" ToolTip="{DynamicResource Lang.Preview.Next}" />
+                        <Button Width="28" Height="26" Margin="8,0,0,0"
+                                Style="{StaticResource IconButton}"
+                                FontSize="14" Content="&#x2715;"
+                                Command="{Binding HidePreviewCommand}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
 
-        <!-- 预览内容 -->
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0">
-            <Border x:Name="PreviewContentHost" Margin="12,8" />
-        </ScrollViewer>
-    </Grid>
+            <!-- 预览内容 -->
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0">
+                <Border x:Name="PreviewContentHost" Margin="12,8" Background="Transparent" />
+            </ScrollViewer>
+        </Grid>
+    </Border>
 </Window>

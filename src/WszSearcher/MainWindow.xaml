@@ -13,7 +13,7 @@
         Background="Transparent"
         ShowInTaskbar="False"
         Width="560"
-        MinWidth="480" MinHeight="48"
+        MinWidth="480" MinHeight="78"
         WindowStartupLocation="Manual"
         ResizeMode="CanResize">
 
@@ -45,7 +45,8 @@
             <!-- ═══ 搜索栏 ═══
                  顶部 10px 留白作为窗口拖动条（HTCAPTION），搜索框本身可聚焦；
                  拖动统一由 WM_NCHITTEST 命中测试处理，不再用 WPF DragMove（会与聚焦抢点击）。 -->
-            <Border x:Name="SearchBarBorder" Grid.Row="0" Margin="0"
+            <Grid Grid.Row="0">
+            <Border x:Name="SearchBarBorder" Margin="0"
                     BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="0"
                     Background="{DynamicResource SurfaceBrush}"
@@ -54,10 +55,11 @@
                     <!-- 关闭按钮 -->
                     <Button x:Name="CloseButton"
                             DockPanel.Dock="Right"
-                            Width="48" Height="48"
+                            Width="40" Height="40"
+                            Margin="0,14,4,0"
                             Background="Transparent"
                             BorderThickness="0"
-                            FontSize="22"
+                            FontSize="18"
                             Foreground="{DynamicResource TextSecondaryBrush}"
                             Cursor="Hand"
                             Click="OnCloseClick"
@@ -94,6 +96,12 @@
                     </Grid>
                 </DockPanel>
             </Border>
+            <!-- 拖动条可见化：与 WM_NCHITTEST 的 CaptionBand(14px) 对齐，纯装饰不拦截命中测试 -->
+            <Border Height="14" VerticalAlignment="Top"
+                    Background="{DynamicResource TitleBarBrush}"
+                    CornerRadius="10,10,0,0"
+                    IsHitTestVisible="False"/>
+            </Grid>
 
             <!-- ═══ 结果区（搜索完成后展开，预览独立浮动窗口） ═══ -->
             <Grid Grid.Row="1" Margin="0,0,0,0"
