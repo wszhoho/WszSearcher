@@ -9,7 +9,6 @@ internal static class UsnApi
     // ─── FSCTL 控制码 ───
     internal const uint FSCTL_QUERY_USN_JOURNAL = 0x000900f4;
     internal const uint FSCTL_ENUM_USN_DATA = 0x000900b3;
-    internal const uint FSCTL_READ_USN_JOURNAL = 0x000900BB;
 
     // ─── 访问权限 ───
     private const uint GENERIC_READ = 0x80000000;
@@ -140,7 +139,6 @@ internal static class UsnApi
                 }
 
                 var offset = 8;
-                UsnRecord? lastValidRecord = null;
 
                 while (offset + minUsnHeaderSize <= bytesReturned)
                 {
@@ -160,7 +158,6 @@ internal static class UsnApi
                         break;
 
                     yield return record;
-                    lastValidRecord = record;
                     offset += (int)record.RecordLength;
                 }
 
@@ -178,87 +175,6 @@ internal static class UsnApi
         }
     }
 
-    /// <summary>读取 USN Journal 变更（增量用）</summary>
-    internal static IEnumerable<UsnRecord> ReadUsnJournal(
-        SafeFileHandle volumeHandle, ulong journalId, long startUsn)
-    {
-        var readData = new ReadUsnJournalDataV0
-        {
-            StartUsn = startUsn,
-            ReasonMask = 0xFFFFFFFF, // 所有变更
-            ReturnOnlyOnClose = 0,
-            Timeout = 0,
-            BytesToWaitFor = 0,
-            UsnJournalID = journalId,
-            MinMajorVersion = 2,
-            MaxMajorVersion = 2  // 只请求 V2 记录（兼容当前解析代码）
-        };
-
-        var inBufSize = Marshal.SizeOf<ReadUsnJournalDataV0>();
-        var inBuffer = Marshal.AllocHGlobal(inBufSize);
-        var outBufferSize = 65536;
-        var outBuffer = Marshal.AllocHGlobal(outBufferSize);
-
-        try
-        {
-            Marshal.StructureToPtr(readData, inBuffer, false);
-            const int minUsnHeaderSize = 60;
-
-            while (true)
-            {
-                if (!DeviceIoControl(
-                        volumeHandle,
-                        FSCTL_READ_USN_JOURNAL,
-                        inBuffer, (uint)inBufSize,
-                        outBuffer, (uint)outBufferSize,
-                        out var bytesReturned,
-                        IntPtr.Zero))
-                {
-                    var err = Marshal.GetLastWin32Error();
-                    AppLog.Warn("fname", $"[USN] ReadUsnJournal DeviceIoControl 失败, error={err}");
-                    break;
-                }
-
-                AppLog.Info("fname", $"[USN] ReadUsnJournal 返回 {bytesReturned} 字节");
-                // 前 8 字节是 NextUsn，记录数据从偏移 8 开始
-                if (bytesReturned < 8 + minUsnHeaderSize) break;
-
-                var offset = 8;
-                UsnRecord? lastValidRecord = null;
-
-                while (offset + minUsnHeaderSize <= bytesReturned)
-                {
-                    var record = MarshalUsnRecord(outBuffer + offset);
-                    if (record.RecordLength == 0 || (int)record.RecordLength <= 0) break;
-                    if (record.RecordLength < minUsnHeaderSize)
-                    {
-                        offset += minUsnHeaderSize;
-                        continue;
-                    }
-
-                    // 防止损坏记录导致 offset 溢出缓冲区
-                    if (offset + (int)record.RecordLength > bytesReturned)
-                        break;
-
-                    yield return record;
-                    lastValidRecord = record;
-                    offset += (int)record.RecordLength;
-                }
-
-                if (bytesReturned < outBufferSize)
-                    break;
-
-                // 用输出缓冲前 8 字节（NextUsn）更新起始 USN
-                readData.StartUsn = Marshal.ReadInt64(outBuffer, 0);
-                Marshal.StructureToPtr(readData, inBuffer, false);
-            }
-        }
-        finally
-        {
-            Marshal.FreeHGlobal(inBuffer);
-            Marshal.FreeHGlobal(outBuffer);
-        }
-    }
 
     private static UsnRecord MarshalUsnRecord(IntPtr ptr)
     {
@@ -350,18 +266,6 @@ internal struct MftEnumDataV0
     public long HighUsn;
 }
 
-[StructLayout(LayoutKind.Sequential, Pack = 1)]
-internal struct ReadUsnJournalDataV0
-{
-    public long StartUsn;
-    public uint ReasonMask;
-    public uint ReturnOnlyOnClose;
-    public ulong Timeout;
-    public ulong BytesToWaitFor;
-    public ulong UsnJournalID;
-    public ushort MinMajorVersion;
-    public ushort MaxMajorVersion;
-}
 
 /// <summary>USN 记录托管版本</summary>
 internal class UsnRecord

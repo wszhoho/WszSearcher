@@ -67,7 +67,7 @@ public class UsnFileScanner
         {
             CancellationToken.ThrowIfCancellationRequested();
 
-            // 只处理文件，跳过目录（目录作为路径的一部分处理）
+            // 文件与目录都保留：ResolvePath 解析完整路径时需要父目录记录
             if (!record.IsDeleted && !string.IsNullOrEmpty(record.FileName))
             {
                 records[record.FileReferenceNumber] = record;
